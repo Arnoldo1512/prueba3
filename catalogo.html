@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Catálogo de Productos</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f9fafb;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #2ecc71;
+      padding: 20px;
+      text-align: center;
+      color: white;
+      font-size: 1.8rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    .container {
+      max-width: 1300px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 25px;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    }
+    .card img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+    }
+    .card-content {
+      padding: 15px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card h3 {
+      font-size: 1.2rem;
+      margin: 0 0 8px;
+      color: #222;
+    }
+    .price {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #2ecc71;
+      margin: 10px 0;
+    }
+    .card p {
+      font-size: 0.95rem;
+      color: #555;
+      flex-grow: 1;
+      margin-bottom: 15px;
+    }
+    .btn-comprar {
+      background: #3498db;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+    }
+    .btn-comprar:hover {
+      background: #2c80b4;
+    }
+
+    .volver-container {
+      margin-top: 20px;
+      text-align: center;
+    }
+    .btn-volver {
+      display: inline-block;
+      padding: 10px 20px;
+      background-color: #ff6f61;
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    .btn-volver:hover {
+      background-color: #ff3b2e;
+    }
+
+    @media (max-width: 600px) {
+      .card img {
+        height: 150px;
+      }
+    }
+  </style>
+
+  <!-- Librería de Supabase -->
+  <script src="https://unpkg.com/@supabase/supabase-js"></script>
+</head>
+<body>
+  <header>Catálogo de Productos</header>
+
+  <div class="container">
+    <div class="grid" id="catalogo"></div>
+  </div>
+
+  <div class="volver-container">
+    <a href="index.html" class="btn-volver">⬅ Volver al Inicio</a>
+  </div>
+
+  <script src="https://unpkg.com/@supabase/supabase-js"></script>
+<script>
+  // 🔹 CONFIGURA TU SUPABASE AQUÍ
+  const SUPABASE_URL = "https://hxwuuahgetpxksotamxp.supabase.co"; 
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh4d3V1YWhnZXRweGtzb3RhbXhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU2MTk0NDksImV4cCI6MjA3MTE5NTQ0OX0.LmPdgr8d-OFT8WqXY2k8aJPFKJ7QJIJ7_4M1rAg8_Os";
+
+  // 👇 Aquí está la corrección
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // 🔹 Función para traer productos desde la base de datos
+  async function cargarProductos() {
+    let { data: productos, error } = await supabase
+      .from("productos") // 👈 asegúrate que tu tabla se llama así
+      .select("*");
+
+    if (error) {
+      console.error("❌ Error cargando productos:", error);
+      return;
+    }
+
+    mostrarCatalogo(productos);
+  }
+
+  // 🔹 Función para mostrar en el HTML
+  function mostrarCatalogo(productos) {
+    const catalogo = document.getElementById("catalogo");
+    catalogo.innerHTML = "";
+
+    productos.forEach(p => {
+      catalogo.innerHTML += `
+        <div class="card">
+          <img src="${p.imagen}" alt="${p.nombre}">
+          <div class="card-content">
+            <h3>${p.nombre}</h3>
+            <p>${p.descripcion}</p>
+            <p class="price">$${p.precio}</p>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  // 🔹 Llamar a la función al cargar la página
+  cargarProductos();
+</script>
+
+</body>
+</html>

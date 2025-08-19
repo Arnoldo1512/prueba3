@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Administrar Productos</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f9fafb; }
+    header { background: #3498db; padding: 20px; text-align: center; color: white; font-size: 1.8rem; font-weight: bold; }
+    .container { max-width: 1000px; margin: 40px auto; padding: 20px; }
+    form { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 30px; }
+    form input, form textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; }
+    form button { background: #2ecc71; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: bold; transition: background 0.3s; }
+    form button:hover { background: #27ae60; }
+    .productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+    .producto { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); text-align: center; }
+    .producto img { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; }
+    .acciones { margin-top: 10px; display: flex; justify-content: center; gap: 10px; }
+    .acciones button { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; color: white; font-size: 0.9rem; }
+    .acciones .editar { background: #f39c12; }
+    .acciones .editar:hover { background: #d68910; }
+    .acciones .eliminar { background: crimson; }
+    .acciones .eliminar:hover { background: darkred; }
+    @media (max-width: 600px) {
+      .container { margin: 10px; padding: 15px; }
+      input, textarea, button { font-size: 14px; padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>Administrar Productos</header>
+
+  <div class="container">
+    <form id="formProducto">
+      <input type="text" id="nombre" placeholder="Nombre del producto" required>
+      <input type="number" id="precio" placeholder="Precio" required>
+      <input type="text" id="imagenUrl" placeholder="URL de la imagen">
+      <input type="file" id="imagenArchivo" accept="image/*">
+      <textarea id="descripcion" placeholder="Descripción" required></textarea>
+      <button type="submit" id="btnGuardar">Agregar Producto</button>
+    </form>
+
+    <div class="productos" id="listaProductos"></div>
+  </div>
+
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // 🔹 PON AQUÍ TU URL Y ANON KEY DE SUPABASE
+    const SUPABASE_URL = "https://hxwuuahgetpxksotamxp.supabase.co"; 
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh4d3V1YWhnZXRweGtzb3RhbXhwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU2MTk0NDksImV4cCI6MjA3MTE5NTQ0OX0.LmPdgr8d-OFT8WqXY2k8aJPFKJ7QJIJ7_4M1rAg8_Os";
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); 
+
+    let editId = null;
+    let imagenTemporal = null;
+
+    // Subida de archivo local (solo vista previa, no se sube aún a Supabase Storage)
+    document.getElementById("imagenArchivo").addEventListener("change", function(event) {
+      let archivo = event.target.files[0];
+      if (archivo) {
+        imagenTemporal = URL.createObjectURL(archivo);
+      }
+    });
+
+    // Mostrar productos desde Supabase
+    async function mostrarProductos() {
+      const { data, error } = await supabase.from("productos").select("*").order("id", { ascending: true });
+      if (error) {
+        console.error("Error al cargar productos:", error);
+        return;
+      }
+      const lista = document.getElementById("listaProductos");
+      lista.innerHTML = "";
+      data.forEach(p => {
+        lista.innerHTML += `
+          <div class="producto">
+            <img src="${p.imagen}" alt="${p.nombre}">
+            <h3>${p.nombre}</h3>
+            <p><strong>$${p.precio}</strong></p>
+            <p>${p.descripcion}</p>
+            <div class="acciones">
+              <button class="editar" onclick="editar(${p.id})">Editar</button>
+              <button class="eliminar" onclick="eliminar(${p.id})">Eliminar</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    // Guardar producto en Supabase
+    document.getElementById("formProducto").addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      let imagenFinal = document.getElementById("imagenUrl").value.trim();
+      if (!imagenFinal && imagenTemporal) {
+        imagenFinal = imagenTemporal; // solo preview local (para producción deberías usar Supabase Storage)
+      }
+
+      let producto = {
+        nombre: document.getElementById("nombre").value,
+        precio: document.getElementById("precio").value,
+        imagen: imagenFinal || "https://via.placeholder.com/200",
+        descripcion: document.getElementById("descripcion").value
+      };
+
+      if (editId === null) {
+        await supabase.from("productos").insert([producto]);
+      } else {
+        await supabase.from("productos").update(producto).eq("id", editId);
+        editId = null;
+        document.getElementById("btnGuardar").textContent = "Agregar Producto";
+      }
+
+      mostrarProductos();
+      this.reset();
+      imagenTemporal = null;
+    });
+
+    // Eliminar producto
+    async function eliminar(id) {
+      await supabase.from("productos").delete().eq("id", id);
+      mostrarProductos();
+    }
+
+    // Editar producto
+    async function editar(id) {
+      const { data } = await supabase.from("productos").select("*").eq("id", id).single();
+      if (data) {
+        document.getElementById("nombre").value = data.nombre;
+        document.getElementById("precio").value = data.precio;
+        document.getElementById("imagenUrl").value = data.imagen;
+        document.getElementById("descripcion").value = data.descripcion;
+        editId = id;
+        document.getElementById("btnGuardar").textContent = "Guardar Cambios";
+      }
+    }
+
+    mostrarProductos();
+  </script>
+</body>
+</html>
